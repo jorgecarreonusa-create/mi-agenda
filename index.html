@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png" type="image/png">
+<title>Mi agenda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: tranquila y práctica, una libreta de bolsillo.
+   IDEA: la hoja de calendario de escritorio con la franja roja.
+   PICTURE: la hoja con el día de hoy arriba y la lista con horas grandes colgando a la izquierda.
+   COLOUR and TYPE: papel blanco, tinta casi negra, rojo de calendario como único acento; Manrope.
+   LAYOUT: una columna en el teléfono; formulario y lista lado a lado en pantallas anchas. */
+:root{
+  color-scheme:light dark;
+  --bg:#fbfaf8;--card:#fff;--ink:#16181b;--muted:#656a72;--line:#e6e2dc;--soft:#f2f0ec;
+  --red:#d6392a;--red-soft:#fbe9e6;--ok:#2f7a4b;--ok-soft:#e5f2ea;
+  --f:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111214;--card:#1a1c1f;--ink:#f1f0ec;--muted:#a3a7ae;--line:#2c2f34;--soft:#22252a;
+  --red:#ff6050;--red-soft:#3a1e1b;--ok:#6fcf93;--ok-soft:#1b2e22;
+}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--f);-webkit-font-smoothing:antialiased;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:18px max(4vw,16px) 64px}
+
+/* Encabezado: hoja de calendario */
+.top{display:flex;align-items:center;gap:16px;padding:6px 0 22px}
+.hoja{flex:none;width:64px;border-radius:12px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line),0 6px 18px rgba(0,0,0,.08);text-align:center}
+.hoja span{display:block;background:var(--red);color:#fff;font:700 12px/22px var(--f)}
+.hoja b{display:block;font:800 30px/44px var(--f);letter-spacing:-.02em}
+.tit{flex:1}
+h1{margin:0;font:800 clamp(28px,7vw,40px)/1.05 var(--f);letter-spacing:-.02em}
+.tit p{margin:4px 0 0;color:var(--muted)}
+.ic{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+
+.grid{display:grid;gap:22px}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}.form-card{position:sticky;top:18px}}
+
+/* Formulario */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+h2{margin:0 0 14px;font:700 20px/1.2 var(--f)}
+.f{display:grid;gap:14px}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+label small{font-weight:500;color:var(--muted)}
+input,select,textarea{width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;font-weight:500;-webkit-appearance:none;appearance:none}
+input[type=date],input[type=time]{display:block;line-height:24px}
+input::-webkit-date-and-time-value{text-align:left}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 19px) 21px,calc(100% - 14px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.chip{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
+.pista{margin:-6px 0 0;font-size:14px;color:var(--red);font-weight:600}
+.nota-ed{margin:0;padding:10px 12px;border-radius:10px;background:var(--red-soft);font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--red);color:#fff;font:700 17px/1 var(--f);cursor:pointer}
+.btn svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
+.btn:active{transform:translateY(1px)}
+.btn2{min-height:46px;width:100%;border-radius:12px;border:1px solid var(--line);background:transparent;font-weight:700;cursor:pointer}
+.modo{margin:0;font-size:13.5px;color:var(--muted);text-align:center}
+.modo button{border:0;background:none;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13.5px}
+
+/* Lista */
+.lista h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lista h2 span{font-size:14px;color:var(--muted);font-weight:600}
+.dia{margin:22px 0 6px;font:700 15px/1.2 var(--f);color:var(--muted)}
+.dia:first-of-type{margin-top:4px}
+.dia.hoy{color:var(--red)}
+ul{list-style:none;margin:0;padding:0}
+.ev{display:grid;grid-template-columns:6.6em minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0}
+.hora b{display:block;font:800 19px/1.15 var(--f);letter-spacing:-.01em;white-space:nowrap}
+.hora span{display:block;font-size:13.5px;color:var(--muted);white-space:nowrap;margin-top:2px}
+.info h3{margin:0;font:700 17px/1.3 var(--f);overflow-wrap:anywhere}
+.info p{margin:3px 0 0;font-size:14.5px;color:var(--muted);overflow-wrap:anywhere}
+.info .nt{white-space:pre-line}
+.acc{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:10px}
+.est{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:20px;background:var(--soft);color:var(--muted)}
+.est.ok{background:var(--ok-soft);color:var(--ok)}
+.mini{min-height:38px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:700;cursor:pointer}
+.mini.r{color:var(--red)}
+.vacio{text-align:center;padding:34px 10px;color:var(--muted)}
+.vacio .hoja{margin:0 auto 14px;transform:rotate(-4deg)}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.pas .ev{opacity:.62}
+.todos{margin-top:18px}
+
+/* Avisos */
+.banner{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--red-soft);font-size:14.5px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 28px));background:var(--ink);color:var(--bg);border-radius:14px;padding:13px 14px 13px 16px;display:flex;gap:12px;align-items:center;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:50;animation:sube .22s ease-out}
+.toast p{margin:0;flex:1}
+.toast button{flex:none;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer}
+@keyframes sube{from{opacity:0;transform:translate(-50%,10px)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+
+/* Ajustes */
+dialog{width:min(560px,calc(100% - 20px));max-height:calc(100% - 40px);border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,10,12,.45)}
+.dl{padding:20px 20px 24px;display:grid;gap:16px}
+.dl-h{display:flex;justify-content:space-between;align-items:center}
+.dl-h h2{margin:0}
+.op{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;padding:14px;border:1px solid var(--line);border-radius:14px;cursor:pointer;font-weight:500}
+.op:has(input:checked){border-color:var(--red);background:var(--red-soft)}
+.op input{width:22px;height:22px;min-height:0;margin:2px 0 0;padding:0;border-radius:50%;accent-color:var(--red);-webkit-appearance:radio;appearance:auto}
+.op b{font-size:16px}
+.op span{grid-column:2;font-size:14px;color:var(--muted)}
+.pasos{margin:0;padding-left:22px;display:grid;gap:8px;font-size:15px}
+.pasos code{font:700 14px/1 ui-monospace,Menlo,monospace;background:var(--soft);padding:2px 6px;border-radius:6px}
+.claves{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.claves li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:3px 0}
+.fino{margin:0;font-size:13.5px;color:var(--muted)}
+h4{margin:6px 0 0;font:700 16px/1.3 var(--f)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="hoja" aria-hidden="true"><span id="h-mes"></span><b id="h-dia"></b></div>
+    <div class="tit"><h1>Mi agenda</h1><p id="h-fecha"></p></div>
+    <button class="ic" id="b-aj" type="button" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </header>
+
+  <p class="banner" id="aviso-nav" hidden>Para guardar en el Calendario, abre esta página en <b>Safari</b>. Desde otros navegadores o desde apps como Instagram o WhatsApp, el iPhone no deja agregar eventos.</p>
+  <p class="banner" id="aviso-mem" hidden>Este navegador no deja guardar tu lista (¿estás en navegación privada?). Los eventos sí se mandan al Calendario, pero la lista de aquí se borrará.</p>
+
+  <div class="grid">
+    <section class="card form-card" aria-labelledby="t-form">
+      <h2 id="t-form">Nuevo evento</h2>
+      <form class="f" id="form" autocomplete="off">
+        <label>Evento<input id="i-tit" required maxlength="140" placeholder="Ej. Cena con Ana" enterkeyhint="next"></label>
+        <label>Fecha<input id="i-fecha" type="date" required></label>
+        <div class="dos">
+          <label>Empieza<input id="i-ini" type="time" required></label>
+          <label>Termina<input id="i-fin" type="time"></label>
+        </div>
+        <div class="chips" aria-label="Duración rápida">Dura:
+          <button type="button" class="chip" data-m="30">30 min</button>
+          <button type="button" class="chip" data-m="60">1 h</button>
+          <button type="button" class="chip" data-m="120">2 h</button>
+          <button type="button" class="chip" data-m="240">4 h</button>
+        </div>
+        <p class="pista" id="pista" hidden>Termina al día siguiente.</p>
+        <label><span>Lugar <small>(opcional)</small></span><input id="i-lugar" maxlength="200" placeholder="Dirección o nombre del lugar"></label>
+        <label><span>Notas <small>(opcional)</small></span><textarea id="i-notas" maxlength="2000" placeholder="Teléfono, detalles, qué llevar…"></textarea></label>
+        <label id="l-aviso">Aviso
+          <select id="i-aviso">
+            <option value="-1">Sin aviso</option>
+            <option value="0">A la hora del evento</option>
+            <option value="15">15 minutos antes</option>
+            <option value="30">30 minutos antes</option>
+            <option value="60">1 hora antes</option>
+            <option value="120">2 horas antes</option>
+            <option value="1440">1 día antes</option>
+            <option value="2880">2 días antes</option>
+          </select>
+        </label>
+        <p class="nota-ed" id="nota-ed" hidden>Se mandará la versión nueva al Calendario. Después borra la anterior en la app Calendario para que no quede repetida.</p>
+        <button class="btn" type="submit" id="b-guardar">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-4"/></svg>
+          <span id="t-guardar">Guardar en mi Calendario</span>
+        </button>
+        <button class="btn2" type="button" id="b-cancelar" hidden>Cancelar cambios</button>
+        <p class="modo" id="modo-txt"></p>
+      </form>
+    </section>
+
+    <section class="lista" aria-labelledby="t-lista">
+      <h2 id="t-lista">Próximos <span id="cuenta"></span></h2>
+      <div id="prox"></div>
+      <button class="btn2 todos" type="button" id="b-todos" hidden>Agregar todos los próximos al Calendario</button>
+      <details id="pasados" hidden>
+        <summary id="t-pas">Pasados</summary>
+        <div class="pas" id="pas"></div>
+      </details>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><p id="toast-t"></p><button type="button" id="toast-b" hidden></button></div>
+
+<dialog id="dlg" aria-labelledby="t-aj">
+  <div class="dl">
+    <div class="dl-h"><h2 id="t-aj">Ajustes</h2><button class="ic" type="button" id="b-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+    <h4>¿Cómo se guarda en el Calendario?</h4>
+    <label class="op"><input type="radio" name="modo" value="ics"><b>Con un toque</b><span>Al guardar se abre el evento y tú tocas «Agregar al calendario». Funciona ya, sin preparar nada.</span></label>
+    <label class="op"><input type="radio" name="modo" value="atajo"><b>Automático con Atajos</b><span>Se guarda directo en el calendario que elijas, sin vista previa. Hay que crear un atajo una sola vez (pasos abajo).</span></label>
+
+    <label id="l-aviso-def">Aviso que se elige al empezar un evento nuevo
+      <select id="i-aviso-def">
+        <option value="-1">Sin aviso</option><option value="0">A la hora del evento</option><option value="15">15 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option><option value="1440">1 día antes</option><option value="2880">2 días antes</option>
+      </select>
+    </label>
+
+    <div id="sec-atajo" class="f">
+      <h4>Crear el atajo (una sola vez)</h4>
+      <label>Nombre del atajo<input id="i-atajo" maxlength="60"></label>
+      <ol class="pasos">
+        <li>Abre la app <b>Atajos</b> y toca <b>+</b> para crear uno nuevo.</li>
+        <li>Ponle exactamente el nombre de arriba: <b id="n-atajo"></b>.</li>
+        <li>Busca la acción <b>Obtener diccionario de la entrada</b> y agrégala. Debe decir «Obtener diccionario de <b>Entrada del atajo</b>».</li>
+        <li>Busca y agrega <b>Agregar evento nuevo</b>. Toca la flechita para ver todos los campos.</li>
+        <li>En cada campo de la lista: tócalo, elige <b>Seleccionar variable</b> y toca <b>Diccionario</b>. Luego toca la burbuja «Diccionario» y en <b>Clave</b> escribe:
+          <ul class="claves">
+            <li>Título <code>titulo</code></li><li>Fecha de inicio <code>inicio</code></li><li>Fecha de finalización <code>fin</code></li><li>Ubicación <code>lugar</code></li><li>Notas <code>notas</code></li>
+          </ul>
+        </li>
+        <li>Elige el <b>Calendario</b> donde quieres tus eventos y, si quieres, una <b>Alerta</b> (en este modo el aviso lo pone el atajo).</li>
+        <li>Toca <b>OK</b>, regresa aquí y toca <b>Probar atajo</b>. La primera vez el iPhone pregunta si el atajo puede usar el Calendario: toca <b>Permitir siempre</b>.</li>
+      </ol>
+      <p class="fino">Si al tocar la burbuja no ves «Clave», agrega una acción <b>Obtener valor del diccionario</b> por cada palabra (titulo, inicio, fin, lugar, notas) y usa esos resultados en «Agregar evento nuevo». Los nombres pueden variar un poco según tu versión de iOS. Safari puede preguntar «¿Abrir en Atajos?» cada vez: toca <b>Abrir</b>.</p>
+      <button class="btn2" type="button" id="b-probar">Probar atajo</button>
+      <p class="fino">La prueba crea un evento llamado «Prueba de Mi agenda» en 5 minutos. Puedes borrarlo después en Calendario.</p>
+    </div>
+
+    <h4>Ponerla en tu pantalla de inicio</h4>
+    <p class="fino" style="font-size:15px">En Safari toca el botón <b>Compartir</b> y luego <b>Agregar a inicio</b>. Así la abres como una app. Tu lista se guarda en este teléfono y tus eventos quedan en el Calendario de Apple (con iCloud llegan a tus otros equipos).</p>
+  </div>
+</dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const LOC = (navigator.language || '').toLowerCase().startsWith('es') ? navigator.language : 'es';
+const K_EV = 'miagenda.eventos', K_AJ = 'miagenda.ajustes';
+let memOK = true;
+const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { memOK = false; return d; } };
+const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { memOK = false; $('#aviso-mem').hidden = false; } };
+
+let eventos = leer(K_EV, []); if (!Array.isArray(eventos)) eventos = [];
+let aj = Object.assign({ modo: 'ics', atajo: 'Mi Agenda', aviso: 60 }, leer(K_AJ, {}));
+const guardarTodo = () => escribir(K_EV, eventos);
+const guardarAj = () => escribir(K_AJ, aj);
+
+const pad = n => String(n).padStart(2, '0');
+const isoDia = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const aFecha = (f, h) => { const [y, m, d] = f.split('-').map(Number); const [hh, mm] = (h || '00:00').split(':').map(Number); return new Date(y, m - 1, d, hh, mm); };
+const sumar = (h, min) => { const [a, b] = h.split(':').map(Number); const t = ((a * 60 + b + min) % 1440 + 1440) % 1440; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+const inicio = e => aFecha(e.fecha, e.ini);
+const fin = e => { const a = inicio(e); const b = e.fin ? aFecha(e.fecha, e.fin) : new Date(a.getTime() + 36e5); if (b <= a) b.setDate(b.getDate() + 1); return b; };
+const fHora = new Intl.DateTimeFormat(LOC, { hour: 'numeric', minute: '2-digit' });
+const fDia = new Intl.DateTimeFormat(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
+const fDiaAnio = new Intl.DateTimeFormat(LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fMes = new Intl.DateTimeFormat(LOC, { month: 'short' });
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* ---------- Archivo de calendario (.ics) ---------- */
+const utc = d => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+const escI = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const te = new TextEncoder();
+const plegar = l => { let o = '', n = 0; for (const ch of l) { const b = te.encode(ch).length; if (n + b > 74) { o += '\r\n '; n = 1; } o += ch; n += b; } return o; };
+const dur = m => m === 0 ? 'PT0S' : m % 1440 === 0 ? `-P${m / 1440}D` : m % 60 === 0 ? `-PT${m / 60}H` : `-PT${m}M`;
+function ics(lista) {
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mi agenda//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  const st = utc(new Date());
+  for (const e of lista) {
+    L.push('BEGIN:VEVENT', `UID:${e.id}@mi-agenda`, `DTSTAMP:${st}`, `DTSTART:${utc(inicio(e))}`, `DTEND:${utc(fin(e))}`, `SEQUENCE:${e.seq || 0}`, `SUMMARY:${escI(e.titulo)}`);
+    if (e.lugar) L.push(`LOCATION:${escI(e.lugar)}`);
+    if (e.notas) L.push(`DESCRIPTION:${escI(e.notas)}`);
+    if (e.aviso >= 0) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escI(e.titulo)}`, `TRIGGER:${dur(e.aviso)}`, 'END:VALARM');
+    L.push('END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(plegar).join('\r\n') + '\r\n';
+}
+const nombreArchivo = t => (t || 'evento').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40).toLowerCase() || 'evento';
+function abrirICS(lista, nombre) {
+  const a = document.createElement('a');
+  a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics(lista));
+  a.download = nombre + '.ics';
+  a.rel = 'noopener';
+  a.target = '_self';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- Atajo de iPhone ---------- */
+const fAtajo = d => `${isoDia(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function abrirAtajo(e) {
+  const datos = { titulo: e.titulo, inicio: fAtajo(inicio(e)), fin: fAtajo(fin(e)), lugar: e.lugar || '', notas: e.notas || '' };
+  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(aj.atajo) + '&input=text&text=' + encodeURIComponent(JSON.stringify(datos));
+}
+
+function mandar(e, editado) {
+  if (aj.modo === 'atajo') {
+    toast(`Abriendo Atajos… Si Safari pregunta, toca «Abrir».${editado ? ' Borra la versión anterior en Calendario.' : ''}`);
+    abrirAtajo(e);
+  } else {
+    toast(`Toca «Agregar al calendario» en la ventana que se abre.${editado ? ' Después borra la versión anterior en Calendario.' : ''}`);
+    abrirICS([e], nombreArchivo(e.titulo));
+  }
+}
+
+/* ---------- Avisos breves ---------- */
+let tTimer;
+function toast(msg, accion) {
+  const t = $('#toast'), b = $('#toast-b');
+  $('#toast-t').textContent = msg;
+  b.hidden = !accion;
+  b.onclick = accion ? () => { accion.fn(); t.hidden = true; } : null;
+  if (accion) b.textContent = accion.texto;
+  t.hidden = false;
+  clearTimeout(tTimer);
+  tTimer = setTimeout(() => { t.hidden = true; }, accion ? 9000 : 7000);
+}
+
+/* ---------- Formulario ---------- */
+const form = $('#form'), iTit = $('#i-tit'), iFecha = $('#i-fecha'), iIni = $('#i-ini'), iFin = $('#i-fin'), iLugar = $('#i-lugar'), iNotas = $('#i-notas'), iAviso = $('#i-aviso');
+let editId = null, finTocado = false;
+
+function pista() { $('#pista').hidden = !(iIni.value && iFin.value && iFin.value <= iIni.value); }
+function limpiar() {
+  editId = null; finTocado = false;
+  form.reset();
+  const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1);
+  iFecha.value = isoDia(d);
+  iIni.value = `${pad(d.getHours())}:00`;
+  iFin.value = sumar(iIni.value, 60);
+  iAviso.value = String(aj.aviso);
+  $('#t-form').textContent = 'Nuevo evento';
+  $('#t-guardar').textContent = 'Guardar en mi Calendario';
+  $('#b-cancelar').hidden = true; $('#nota-ed').hidden = true;
+  pista();
+}
+iIni.addEventListener('input', () => { if (!finTocado && iIni.value) iFin.value = sumar(iIni.value, 60); pista(); });
+iFin.addEventListener('input', () => { finTocado = true; pista(); });
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  if (!iIni.value) return;
+  iFin.value = sumar(iIni.value, Number(c.dataset.m)); finTocado = true; pista();
+}));
+
+form.addEventListener('submit', ev => {
+  ev.preventDefault();
+  let finV = iFin.value || sumar(iIni.value, 60);
+  if (finV === iIni.value) finV = sumar(iIni.value, 60);
+  const d = { titulo: iTit.value.trim(), fecha: iFecha.value, ini: iIni.value, fin: finV, lugar: iLugar.value.trim(), notas: iNotas.value.trim(), aviso: Number(iAviso.value) };
+  if (!d.titulo) { iTit.focus(); return; }
+  let e; const editado = !!editId;
+  if (editado) { e = eventos.find(x => x.id === editId); Object.assign(e, d, { seq: (e.seq || 0) + 1 }); }
+  else { e = Object.assign({ id: nuevoId(), seq: 0, creado: Date.now() }, d); eventos.push(e); }
+  e.enviado = true;
+  guardarTodo(); limpiar(); render();
+  mandar(e, editado);
+});
+$('#b-cancelar').addEventListener('click', () => { limpiar(); toast('Cambios cancelados.'); });
+
+function editar(id) {
+  const e = eventos.find(x => x.id === id); if (!e) return;
+  editId = id; finTocado = true;
+  iTit.value = e.titulo; iFecha.value = e.fecha; iIni.value = e.ini; iFin.value = e.fin || '';
+  iLugar.value = e.lugar || ''; iNotas.value = e.notas || ''; iAviso.value = String(e.aviso ?? -1);
+  $('#t-form').textContent = 'Editar evento';
+  $('#t-guardar').textContent = 'Guardar cambios';
+  $('#b-cancelar').hidden = false; $('#nota-ed').hidden = false;
+  pista();
+  $('#t-form').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+function borrar(id) {
+  const i = eventos.findIndex(x => x.id === id); if (i < 0) return;
+  const [e] = eventos.splice(i, 1);
+  if (editId === id) limpiar();
+  guardarTodo(); render();
+  toast(e.enviado ? 'Quitado de tu lista. En el Calendario sigue: bórralo ahí si ya no va.' : 'Quitado de tu lista.',
+    { texto: 'Deshacer', fn: () => { eventos.splice(Math.min(i, eventos.length), 0, e); guardarTodo(); render(); } });
+}
+
+/* ---------- Lista ---------- */
+function fila(e) {
+  const a = inicio(e), b = fin(e);
+  const otroDia = isoDia(b) !== e.fecha;
+  return `<li class="ev" data-id="${esc(e.id)}">
+    <div class="hora"><b>${esc(fHora.format(a))}</b><span>a ${esc(fHora.format(b))}${otroDia ? ' (+1)' : ''}</span></div>
+    <div class="info"><h3>${esc(e.titulo)}</h3>
+      ${e.lugar ? `<p>${esc(e.lugar)}</p>` : ''}
+      ${e.notas ? `<p class="nt">${esc(e.notas)}</p>` : ''}
+      <span class="est${e.enviado ? ' ok' : ''}">${e.enviado ? 'Enviado al Calendario' : 'Sin enviar al Calendario'}</span>
+      <div class="acc">
+        <button class="mini" type="button" data-a="cal">${e.enviado ? 'Reenviar' : 'Agregar'}</button>
+        <button class="mini" type="button" data-a="editar">Editar</button>
+        <button class="mini r" type="button" data-a="borrar">Borrar</button>
+      </div>
+    </div></li>`;
+}
+function grupos(lista, conAnio) {
+  const hoy = isoDia(new Date()), man = isoDia(new Date(Date.now() + 864e5));
+  const porDia = new Map();
+  for (const e of lista) { if (!porDia.has(e.fecha)) porDia.set(e.fecha, []); porDia.get(e.fecha).push(e); }
+  return [...porDia].map(([f, es]) => {
+    const d = aFecha(f, '12:00');
+    const nombre = f === hoy ? 'Hoy · ' + fDia.format(d) : f === man ? 'Mañana · ' + fDia.format(d) : cap((conAnio || d.getFullYear() !== new Date().getFullYear() ? fDiaAnio : fDia).format(d));
+    return `<h3 class="dia${f === hoy ? ' hoy' : ''}">${esc(nombre)}</h3><ul>${es.map(fila).join('')}</ul>`;
+  }).join('');
+}
+function render() {
+  const ahora = new Date();
+  const ord = [...eventos].sort((a, b) => inicio(a) - inicio(b));
+  const prox = ord.filter(e => fin(e) >= ahora), pas = ord.filter(e => fin(e) < ahora).reverse();
+  $('#cuenta').textContent = prox.length ? (prox.length === 1 ? '1 evento' : prox.length + ' eventos') : '';
+  $('#prox').innerHTML = prox.length ? grupos(prox) :
+    `<div class="vacio"><div class="hoja" aria-hidden="true"><span>${esc(fMes.format(ahora))}</span><b>+</b></div>No tienes eventos próximos.<br>Escribe el primero en el formulario.</div>`;
+  $('#b-todos').hidden = prox.length < 2;
+  $('#pasados').hidden = !pas.length;
+  $('#t-pas').textContent = `Pasados (${pas.length})`;
+  $('#pas').innerHTML = pas.length ? grupos(pas, true) : '';
+}
+document.querySelector('.lista').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-a]'); if (!b) return;
+  const id = b.closest('.ev').dataset.id, e = eventos.find(x => x.id === id); if (!e) return;
+  if (b.dataset.a === 'cal') { e.enviado = true; guardarTodo(); render(); mandar(e, false); }
+  else if (b.dataset.a === 'editar') editar(id);
+  else if (b.dataset.a === 'borrar') borrar(id);
+});
+$('#b-todos').addEventListener('click', () => {
+  const ahora = new Date();
+  const prox = eventos.filter(e => fin(e) >= ahora).sort((a, b) => inicio(a) - inicio(b));
+  prox.forEach(e => { e.enviado = true; }); guardarTodo(); render();
+  toast(`Toca «Agregar todo» en la ventana que se abre (${prox.length} eventos). Si alguno ya estaba, puede quedar repetido.`);
+  abrirICS(prox, 'mis-eventos');
+});
+
+/* ---------- Ajustes ---------- */
+const dlg = $('#dlg');
+function pintarModo() {
+  document.querySelectorAll('input[name=modo]').forEach(r => { r.checked = r.value === aj.modo; });
+  $('#sec-atajo').hidden = aj.modo !== 'atajo';
+  $('#l-aviso').hidden = aj.modo === 'atajo';
+  $('#l-aviso-def').hidden = aj.modo === 'atajo';
+  $('#i-atajo').value = aj.atajo; $('#n-atajo').textContent = aj.atajo;
+  $('#i-aviso-def').value = String(aj.aviso);
+  $('#modo-txt').innerHTML = aj.modo === 'atajo'
+    ? 'Modo: <b>automático con Atajos</b> · <button type="button" data-aj>cambiar</button>'
+    : 'Modo: <b>con un toque</b> · <button type="button" data-aj>hacerlo automático</button>';
+}
+const abrirAj = () => { pintarModo(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); };
+$('#b-aj').addEventListener('click', abrirAj);
+$('#modo-txt').addEventListener('click', ev => { if (ev.target.closest('[data-aj]')) abrirAj(); });
+$('#b-cerrar').addEventListener('click', () => dlg.close ? dlg.close() : dlg.removeAttribute('open'));
+dlg.addEventListener('click', ev => { if (ev.target === dlg && dlg.close) dlg.close(); });
+document.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener('change', () => { aj.modo = r.value; guardarAj(); pintarModo(); }));
+$('#i-atajo').addEventListener('input', ev => { aj.atajo = ev.target.value.trim() || 'Mi Agenda'; $('#n-atajo').textContent = aj.atajo; guardarAj(); });
+$('#i-aviso-def').addEventListener('change', ev => { aj.aviso = Number(ev.target.value); guardarAj(); if (!editId) iAviso.value = ev.target.value; });
+$('#b-probar').addEventListener('click', () => {
+  const d = new Date(Date.now() + 5 * 6e4);
+  const ini = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  abrirAtajo({ titulo: 'Prueba de Mi agenda', fecha: isoDia(d), ini, fin: sumar(ini, 15), lugar: '', notas: 'Evento de prueba. Ya puedes borrarlo.' });
+});
+
+/* ---------- Inicio ---------- */
+const hoy = new Date();
+$('#h-mes').textContent = fMes.format(hoy).replace('.', '');
+$('#h-dia').textContent = hoy.getDate();
+$('#h-fecha').textContent = cap(fDiaAnio.format(hoy));
+const ua = navigator.userAgent;
+if (/iPhone|iPad|iPod/.test(ua) && /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|Instagram|FBAN|FBAV|WhatsApp|Line\//.test(ua)) $('#aviso-nav').hidden = false;
+if (!memOK) $('#aviso-mem').hidden = false;
+limpiar(); pintarModo(); render();
+setInterval(render, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+}
+</script>
+</body>
+</html>
