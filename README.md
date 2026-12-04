@@ -4,6 +4,8 @@ App web para anotar eventos con fecha y hora desde el iPhone y guardarlos en el 
 
 - `index.html` — la app completa (formulario, lista de eventos y ajustes).
 - `icon.png` — ícono para la pantalla de inicio.
+- `sw.js` — service worker: genera el archivo del evento (`cal/*.ics`) con tipo `text/calendar`, porque el iPhone ya no abre enlaces `data:`. También guarda la app para usarla sin internet.
+- `404.html` — página para direcciones que no existen.
 
 ## Cómo se guarda en el Calendario
 

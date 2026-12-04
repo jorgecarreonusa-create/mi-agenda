@@ -140,6 +140,7 @@ h4{margin:6px 0 0;font:700 16px/1.3 var(--f)}
   </header>
 
   <p class="banner" id="aviso-nav" hidden>Para guardar en el Calendario, abre esta página en <b>Safari</b>. Desde otros navegadores o desde apps como Instagram o WhatsApp, el iPhone no deja agregar eventos.</p>
+  <p class="banner" id="aviso-fix" hidden>Ya arreglamos el guardado en el Calendario. Tus eventos anteriores no habían llegado: toca <b>Agregar</b> en cada uno, o <b>Agregar todos</b> abajo.</p>
   <p class="banner" id="aviso-mem" hidden>Este navegador no deja guardar tu lista (¿estás en navegación privada?). Los eventos sí se mandan al Calendario, pero la lista de aquí se borrará.</p>
 
   <div class="grid">
@@ -180,6 +181,7 @@ h4{margin:6px 0 0;font:700 16px/1.3 var(--f)}
         </button>
         <button class="btn2" type="button" id="b-cancelar" hidden>Cancelar cambios</button>
         <p class="modo" id="modo-txt"></p>
+        <p class="modo" id="ayuda-ics">¿No aparece el evento? Ábrela en Safari o usa el modo automático.</p>
       </form>
     </section>
 
@@ -247,6 +249,11 @@ const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { memOK = false; $('#aviso-mem').hidden = false; } };
 
 let eventos = leer(K_EV, []); if (!Array.isArray(eventos)) eventos = [];
+let pendientesViejos = 0;
+if (leer('miagenda.version', 1) < 2) {
+  eventos.forEach(e => { if (e.enviado) { e.enviado = false; pendientesViejos++; } });
+  escribir(K_EV, eventos); escribir('miagenda.version', 2);
+}
 let aj = Object.assign({ modo: 'ics', atajo: 'Mi Agenda', aviso: 60 }, leer(K_AJ, {}));
 const guardarTodo = () => escribir(K_EV, eventos);
 const guardarAj = () => escribir(K_AJ, aj);
@@ -285,13 +292,30 @@ function ics(lista) {
   return L.map(plegar).join('\r\n') + '\r\n';
 }
 const nombreArchivo = t => (t || 'evento').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40).toLowerCase() || 'evento';
-function abrirICS(lista, nombre) {
+/* iOS ya no abre enlaces data:, así que el evento se sirve desde una dirección real
+   de esta misma página (cal/*.ics), que responde el service worker (sw.js). */
+const b64u = s => { let bin = ''; for (const b of te.encode(s)) bin += String.fromCharCode(b); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const swOK = 'serviceWorker' in navigator && window.isSecureContext;
+const swListo = swOK ? navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready).catch(() => null) : Promise.resolve(null);
+async function swControla(ms) {
+  if (!swOK) return false;
+  if (navigator.serviceWorker.controller) return true;
+  await swListo;
+  if (navigator.serviceWorker.controller) return true;
+  return new Promise(r => {
+    const t = setTimeout(() => r(!!navigator.serviceWorker.controller), ms);
+    navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(t); r(true); }, { once: true });
+  });
+}
+async function abrirICS(lista, nombre) {
+  const txt = ics(lista);
+  if (await swControla(4000)) { location.href = `cal/${nombre}.ics?d=${b64u(txt)}`; return; }
+  const url = URL.createObjectURL(new Blob([txt]));
   const a = document.createElement('a');
-  a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics(lista));
-  a.download = nombre + '.ics';
-  a.rel = 'noopener';
-  a.target = '_self';
+  a.href = url; a.download = nombre + '.ics';
   document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('El evento se guardó como archivo. Ábrelo en la app Archivos, carpeta Descargas, y toca «Agregar».');
 }
 
 /* ---------- Atajo de iPhone ---------- */
@@ -306,7 +330,7 @@ function mandar(e, editado) {
     toast(`Abriendo Atajos… Si Safari pregunta, toca «Abrir».${editado ? ' Borra la versión anterior en Calendario.' : ''}`);
     abrirAtajo(e);
   } else {
-    toast(`Toca «Agregar al calendario» en la ventana que se abre.${editado ? ' Después borra la versión anterior en Calendario.' : ''}`);
+    toast(`Se abre el evento: toca «Agregar» para guardarlo en tu Calendario.${editado ? ' Después borra la versión anterior en Calendario.' : ''}`);
     abrirICS([e], nombreArchivo(e.titulo));
   }
 }
@@ -434,7 +458,7 @@ $('#b-todos').addEventListener('click', () => {
   const ahora = new Date();
   const prox = eventos.filter(e => fin(e) >= ahora).sort((a, b) => inicio(a) - inicio(b));
   prox.forEach(e => { e.enviado = true; }); guardarTodo(); render();
-  toast(`Toca «Agregar todo» en la ventana que se abre (${prox.length} eventos). Si alguno ya estaba, puede quedar repetido.`);
+  toast(`Se abren tus ${prox.length} eventos: toca «Agregar todo». Si alguno ya estaba en el Calendario, puede quedar repetido.`);
   abrirICS(prox, 'mis-eventos');
 });
 
@@ -445,6 +469,7 @@ function pintarModo() {
   $('#sec-atajo').hidden = aj.modo !== 'atajo';
   $('#l-aviso').hidden = aj.modo === 'atajo';
   $('#l-aviso-def').hidden = aj.modo === 'atajo';
+  $('#ayuda-ics').hidden = aj.modo === 'atajo';
   $('#i-atajo').value = aj.atajo; $('#n-atajo').textContent = aj.atajo;
   $('#i-aviso-def').value = String(aj.aviso);
   $('#modo-txt').innerHTML = aj.modo === 'atajo'
@@ -474,6 +499,7 @@ const ua = navigator.userAgent;
 if (/iPhone|iPad|iPod/.test(ua) && /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|Instagram|FBAN|FBAV|WhatsApp|Line\//.test(ua)) $('#aviso-nav').hidden = false;
 if (!memOK) $('#aviso-mem').hidden = false;
 limpiar(); pintarModo(); render();
+if (pendientesViejos) $('#aviso-fix').hidden = false;
 setInterval(render, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 }
